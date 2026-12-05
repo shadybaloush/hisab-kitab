@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HisabKitab — Smart Budget, Cashflow & Udhaar Ledger</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js for Clean Financial Visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom scrollbar & refined fintech utilities */
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    /* Hide scrollbars on horizontal pill lists */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Smooth card transitions */
+    .card-hover {
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+    }
+    /* Print friendly styles */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; color: black !important; }
+      .print-full { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col md:flex-row transition-colors duration-200">
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- DESKTOP SIDEBAR NAVIGATION                                -->
+  <!-- ========================================================= -->
+  <aside class="no-print hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 z-30">
+    <!-- Brand Header -->
+    <div class="p-6 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800/80">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+        <i data-lucide="wallet" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <span class="font-display font-extrabold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-violet-600 dark:from-indigo-400 dark:to-violet-400">HisabKitab</span>
+        <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Smart Personal Ledger</p>
+      </div>
+    </div>
+
+    <!-- Primary Quick Add CTA on Desktop -->
+    <div class="p-4">
+      <button onclick="openEntryModal()" class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition-all cursor-pointer">
+        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+        <span>Add New Entry</span>
+      </button>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 px-3 py-2 space-y-1.5 overflow-y-auto">
+      <button onclick="switchView('dashboard')" data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span>Overview & Dashboard</span>
+      </button>
+      
+      <button onclick="switchView('ledger')" data-nav="ledger" class="nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all">
+        <div class="flex items-center gap-3">
+          <i data-lucide="users" class="w-5 h-5"></i>
+          <span>Udhaar / Pending</span>
+        </div>
+        <span id="sidebar-pending-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">0</span>
+      </button>
+
+      <button onclick="switchView('history')" data-nav="history" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all">
+        <i data-lucide="receipt" class="w-5 h-5"></i>
+        <span>All Transactions</span>
+      </button>
+
+      <button onclick="switchView('backup')" data-nav="backup" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all">
+        <i data-lucide="cloud-cog" class="w-5 h-5"></i>
+        <span>Sync, Backup & Settings</span>
+      </button>
+    </nav>
+
+    <!-- Bottom Theme & Currency Quick Controls -->
+    <div class="p-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+      <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 p-2 rounded-xl">
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 pl-2">Currency</span>
+        <select id="desktop-currency-select" onchange="changeCurrency(this.value)" class="bg-white dark:bg-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 focus:outline-none cursor-pointer">
+          <option value="Rs.">PKR (Rs.)</option>
+          <option value="$">USD ($)</option>
+          <option value="AED">AED</option>
+          <option value="SAR">SAR</option>
+          <option value="£">GBP (£)</option>
+          <option value="€">EUR (€)</option>
+        </select>
+      </div>
+
+      <button onclick="toggleDarkMode()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+        <span class="flex items-center gap-2">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden text-slate-600"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:inline text-amber-400"></i>
+          <span id="theme-label">Dark Mode</span>
+        </span>
+        <span class="text-[10px] uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">Toggle</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ========================================================= -->
+  <!-- MAIN CONTENT WRAPPER                                      -->
+  <!-- ========================================================= -->
+  <div class="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen pb-24 md:pb-8 print-full">
+    
+    <!-- MOBILE TOP HEADER -->
+    <header class="no-print sticky top-0 z-20 md:hidden bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-lg leading-none tracking-tight">HisabKitab</h1>
+          <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Budget & Udhaar Tracker</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select id="mobile-currency-select" onchange="changeCurrency(this.value)" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold px-2 py-1.5 rounded-lg border-0 focus:ring-2 focus:ring-indigo-500">
+          <option value="Rs.">Rs.</option>
+          <option value="$">$</option>
+          <option value="AED">AED</option>
+          <option value="SAR">SAR</option>
+          <option value="£">£</option>
+          <option value="€">€</option>
+        </select>
+        <button onclick="toggleDarkMode()" aria-label="Toggle Theme" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:inline text-amber-400"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- DESKTOP TOP BAR / PERIOD FILTER -->
+    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 md:pt-7">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+        <div>
+          <h2 id="page-title" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">Financial Overview</h2>
+          <p id="page-subtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Track every rupee coming in, going out & pending hisab.</p>
+        </div>
+
+        <!-- Period Selector Pill -->
+        <div class="no-print flex items-center gap-2 self-start sm:self-auto bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <i data-lucide="calendar" class="w-4 h-4 text-indigo-500 ml-2"></i>
+          <select id="period-filter" onchange="renderAll()" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 pr-3 py-1 focus:outline-none cursor-pointer">
+            <option value="current_month">This Month</option>
+            <option value="last_month">Last Month</option>
+            <option value="all_time">All Time</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 1: DASHBOARD & OVERVIEW                              -->
+      <!-- ========================================================= -->
+      <section id="view-dashboard" class="space-y-6">
+        
+        <!-- 4 Core KPI Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          
+          <!-- Card 1: Net Balance / Cash in Hand -->
+          <div class="card-hover relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 dark:from-indigo-950 dark:via-slate-900 dark:to-slate-950 text-white p-5 shadow-xl shadow-indigo-950/10 border border-indigo-500/20">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-indigo-200/80">Net Cash Balance</span>
+              <div class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-indigo-300">
+                <i data-lucide="landmark" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div id="kpi-net-balance" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">Rs. 0</div>
+            <div class="mt-3 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-indigo-200/80">
+              <span>Net Position (incl. Pending):</span>
+              <span id="kpi-projected-worth" class="font-bold text-white">Rs. 0</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Total Money In (Kitna Aaya) & Out (Kitna Gaya) Split -->
+          <div class="card-hover rounded-3xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1">
+                  <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i> Kitna Aaya (In)
+                </span>
+                <div id="kpi-total-in" class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">Rs. 0</div>
+              </div>
+              <div class="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <i data-lucide="trending-up" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1">
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> Kitna Gaya (Out)
+              </span>
+              <span id="kpi-total-out" class="font-display text-sm font-bold text-rose-600 dark:text-rose-400">Rs. 0</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Receivables (Lena Hai / Pending Incoming) -->
+          <div onclick="switchView('ledger', 'receive')" class="card-hover cursor-pointer rounded-3xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between group">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Lena Hai (Receivable)</span>
+                <div id="kpi-receivable" class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">Rs. 0</div>
+              </div>
+              <div class="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <i data-lucide="hand-coins" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+              <span id="kpi-receivable-meta" class="text-slate-500 dark:text-slate-400">0 people owe you</span>
+              <span class="font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-0.5">Details <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+            </div>
+          </div>
+
+          <!-- Card 4: Payables (Dena Hai / Pending Outgoing) -->
+          <div onclick="switchView('ledger', 'pay')" class="card-hover cursor-pointer rounded-3xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between group">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-semibold text-sky-600 dark:text-sky-400 uppercase tracking-wider">Dena Hai (Payable)</span>
+                <div id="kpi-payable" class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">Rs. 0</div>
+              </div>
+              <div class="w-10 h-10 rounded-2xl bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <i data-lucide="clock" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+              <span id="kpi-payable-meta" class="text-slate-500 dark:text-slate-400">0 pending bills/dues</span>
+              <span class="font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-0.5">Settle <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Quick Action Strip for Mobile & Desktop -->
+        <div class="no-print grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button onclick="openEntryModal('income')" class="flex items-center justify-center gap-2 py-3 px-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/20 text-xs sm:text-sm font-bold transition-all cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Aaya (Income)</span>
+          </button>
+          <button onclick="openEntryModal('expense')" class="flex items-center justify-center gap-2 py-3 px-3 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-500/20 text-xs sm:text-sm font-bold transition-all cursor-pointer">
+            <i data-lucide="minus" class="w-4 h-4"></i>
+            <span>Gaya (Expense)</span>
+          </button>
+          <button onclick="openEntryModal('receive')" class="flex items-center justify-center gap-2 py-3 px-3 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/20 text-xs sm:text-sm font-bold transition-all cursor-pointer">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Lena Hai (Udhaar)</span>
+          </button>
+          <button onclick="openEntryModal('pay')" class="flex items-center justify-center gap-2 py-3 px-3 rounded-2xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-500/10 dark:hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-500/20 text-xs sm:text-sm font-bold transition-all cursor-pointer">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+            <span>Dena Hai (Bill/Due)</span>
+          </button>
+        </div>
+
+        <!-- Visual Analytics Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Monthly Cashflow Bar Chart -->
+          <div class="lg:col-span-7 rounded-3xl bg-white dark:bg-slate-900 p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-display font-bold text-base sm:text-lg">Cashflow Trend</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Income (Aaya) vs Expenses (Gaya)</p>
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Last 6 Months</span>
+            </div>
+            <div class="relative h-60 sm:h-64 w-full">
+              <canvas id="cashflowChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Expense Breakdown Doughnut Chart -->
+          <div class="lg:col-span-5 rounded-3xl bg-white dark:bg-slate-900 p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-display font-bold text-base sm:text-lg">Where Money Goes</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Expense breakdown by category</p>
+              </div>
+            </div>
+            <div class="relative h-52 w-full flex-1 flex items-center justify-center">
+              <canvas id="categoryChart"></canvas>
+              <div id="category-chart-empty" class="hidden text-center text-xs text-slate-400">
+                No expenses recorded for this period.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Split Preview: Urgent Pending Dues + Recent Activity -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          
+          <!-- Urgent Pending Hisab (Top 4) -->
+          <div class="lg:col-span-5 rounded-3xl bg-white dark:bg-slate-900 p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                <h3 class="font-display font-bold text-base sm:text-lg">Pending Hisab-Kitab</h3>
+              </div>
+              <button onclick="switchView('ledger')" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">View All</button>
+            </div>
+            <div id="dashboard-pending-list" class="space-y-3">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Recent Transactions (Top 6) -->
+          <div class="lg:col-span-7 rounded-3xl bg-white dark:bg-slate-900 p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-display font-bold text-base sm:text-lg">Recent Activity</h3>
+              <button onclick="switchView('history')" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">Full History</button>
+            </div>
+            <div id="dashboard-recent-list" class="divide-y divide-slate-100 dark:divide-slate-800">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: UDHAAR & PENDING TRACKER ("HISAB-KITAB")          -->
+      <!-- ========================================================= -->
+      <section id="view-ledger" class="hidden space-y-6">
+        
+        <!-- Ledger Summary Banner -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="rounded-3xl bg-amber-50/80 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/20 p-5 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Jo Aana Hai (Receivable)</p>
+              <h3 id="ledger-total-receive" class="font-display text-2xl sm:text-3xl font-extrabold text-amber-900 dark:text-amber-200 mt-1">Rs. 0</h3>
+              <p id="ledger-overdue-receive" class="text-xs text-amber-700/80 dark:text-amber-300/80 mt-1">0 overdue entries</p>
+            </div>
+            <button onclick="openEntryModal('receive')" class="px-4 py-2.5 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md shadow-amber-600/20 cursor-pointer">
+              + Lena Hai
+            </button>
+          </div>
+
+          <div class="rounded-3xl bg-sky-50/80 dark:bg-sky-500/10 border border-sky-200/80 dark:border-sky-500/20 p-5 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">Jo Dena Hai (Payable)</p>
+              <h3 id="ledger-total-pay" class="font-display text-2xl sm:text-3xl font-extrabold text-sky-900 dark:text-sky-200 mt-1">Rs. 0</h3>
+              <p id="ledger-overdue-pay" class="text-xs text-sky-700/80 dark:text-sky-300/80 mt-1">0 upcoming bills/dues</p>
+            </div>
+            <button onclick="openEntryModal('pay')" class="px-4 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-md shadow-sky-600/20 cursor-pointer">
+              + Dena Hai
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabs & Grouping Mode Controls -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+            <button onclick="setLedgerTab('all')" id="tab-ledger-all" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white cursor-pointer">All Pending</button>
+            <button onclick="setLedgerTab('receive')" id="tab-ledger-receive" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 cursor-pointer">Lena Hai (In)</button>
+            <button onclick="setLedgerTab('pay')" id="tab-ledger-pay" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 cursor-pointer">Dena Hai (Out)</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer px-2">
+              <input type="checkbox" id="show-settled-toggle" onchange="renderLedgerView()" class="rounded text-indigo-600 focus:ring-indigo-500">
+              <span>Show Settled History</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Person-Wise Net Summary Cards -->
+        <div>
+          <h3 class="font-display font-bold text-sm uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Person-Wise Summary (Khata by Contact)</h3>
+          <div id="person-summary-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Individual Pending Ledger Items -->
+        <div>
+          <h3 class="font-display font-bold text-sm uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Detailed Pending Entries</h3>
+          <div id="ledger-items-list" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: ALL TRANSACTIONS HISTORY & FILTERS                -->
+      <!-- ========================================================= -->
+      <section id="view-history" class="hidden space-y-5">
+        
+        <!-- Search & Filter Bar -->
+        <div class="rounded-3xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <!-- Search Input -->
+            <div class="md:col-span-5 relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="filter-search" oninput="renderHistoryView()" placeholder="Search person, note, or category..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border-0 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+
+            <!-- Type Filter -->
+            <div class="md:col-span-2">
+              <select id="filter-type" onchange="renderHistoryView()" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border-0 text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-indigo-500">
+                <option value="all">All Types</option>
+                <option value="income">Income (Aaya)</option>
+                <option value="expense">Expense (Gaya)</option>
+                <option value="receive">Lena Hai (Udhaar)</option>
+                <option value="pay">Dena Hai (Payable)</option>
+              </select>
+            </div>
+
+            <!-- Category Filter -->
+            <div class="md:col-span-3">
+              <select id="filter-category" onchange="renderHistoryView()" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border-0 text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-indigo-500">
+                <option value="all">All Categories</option>
+              </select>
+            </div>
+
+            <!-- Payment Method Filter -->
+            <div class="md:col-span-2">
+              <select id="filter-method" onchange="renderHistoryView()" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border-0 text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-indigo-500">
+                <option value="all">All Accounts</option>
+                <option value="Cash">Cash</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Easypaisa / NayaPay">Easypaisa / NayaPay</option>
+                <option value="Card">Debit / Credit Card</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Filtered Totals Strip -->
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="history-count-label" class="font-medium text-slate-500">Showing 0 entries</span>
+            <div class="flex items-center gap-4">
+              <span class="text-emerald-600 dark:text-emerald-400 font-bold">In: <span id="history-sum-in">Rs. 0</span></span>
+              <span class="text-rose-600 dark:text-rose-400 font-bold">Out: <span id="history-sum-out">Rs. 0</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transactions List Container -->
+        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div id="history-list" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 4: SYNC, BACKUP & DATA MANAGEMENT                    -->
+      <!-- ========================================================= -->
+      <section id="view-backup" class="hidden space-y-6 max-w-3xl">
+        <div class="rounded-3xl bg-white dark:bg-slate-900 p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+          <div class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <i data-lucide="smartphone" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h3 class="font-display font-bold text-lg">Phone & Laptop Sync (Backup / Restore)</h3>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Your data is stored privately right on this device. To move your hisab between your phone and laptop, export a backup file and import it on your other device.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+            <button onclick="exportJSON()" class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-600/20 cursor-pointer">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Export Backup (.JSON)</span>
+            </button>
+
+            <label class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-bold cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>Import Backup</span>
+              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+            </label>
+
+            <button onclick="exportCSV()" class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20 text-xs sm:text-sm font-bold cursor-pointer">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>Export Excel / CSV</span>
+            </button>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <button onclick="window.print()" class="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 cursor-pointer">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Print / Save as PDF Summary</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Reset / Demo Data Management -->
+        <div class="rounded-3xl bg-white dark:bg-slate-900 p-6 border border-rose-200/70 dark:border-rose-900/40 shadow-sm space-y-4">
+          <h3 class="font-display font-bold text-base text-rose-600 dark:text-rose-400">Start Fresh or Load Sample Data</h3>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Currently seeing sample Pakistani entries? Clear everything with one click to start recording your own real budget and udhaar.
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="askResetConfirmation()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm cursor-pointer">
+              Clear All Data (Start Fresh)
+            </button>
+            <button onclick="loadDemoData(true)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer">
+              Reload Sample Demo Data
+            </button>
+          </div>
+
+          <!-- Inline Confirmation Box (No browser confirm()) -->
+          <div id="reset-confirm-box" class="hidden p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span class="text-xs font-semibold text-rose-800 dark:text-rose-200">Are you sure? All transactions and udhaar entries will be deleted permanently.</span>
+            <div class="flex items-center gap-2">
+              <button onclick="clearAllData()" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer">Yes, Delete All</button>
+              <button onclick="document.getElementById('reset-confirm-box').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-bold cursor-pointer">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MOBILE BOTTOM NAVIGATION BAR (THUMB-FRIENDLY)             -->
+  <!-- ========================================================= -->
+  <nav class="no-print md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200/80 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around">
+    <button onclick="switchView('dashboard')" data-nav="dashboard" class="nav-item-mobile flex flex-col items-center justify-center py-1 px-3 rounded-xl text-indigo-600 dark:text-indigo-400">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold mt-0.5">Home</span>
+    </button>
+
+    <button onclick="switchView('ledger')" data-nav="ledger" class="nav-item-mobile relative flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-500 dark:text-slate-400">
+      <i data-lucide="users" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold mt-0.5">Udhaar</span>
+      <span id="mobile-pending-dot" class="hidden absolute top-1 right-2.5 w-2 h-2 rounded-full bg-amber-500"></span>
+    </button>
+
+    <!-- Prominent Center Floating Add Button -->
+    <button onclick="openEntryModal()" aria-label="Add Entry" class="-mt-7 w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-600/40 flex items-center justify-center active:scale-95 transition-transform">
+      <i data-lucide="plus" class="w-7 h-7"></i>
+    </button>
+
+    <button onclick="switchView('history')" data-nav="history" class="nav-item-mobile flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-500 dark:text-slate-400">
+      <i data-lucide="receipt" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold mt-0.5">History</span>
+    </button>
+
+    <button onclick="switchView('backup')" data-nav="backup" class="nav-item-mobile flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-500 dark:text-slate-400">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold mt-0.5">Sync</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: ADD / EDIT TRANSACTION & UDHAAR ENTRY            -->
+  <!-- ========================================================= -->
+  <div id="entry-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom duration-200">
+      
+      <!-- Modal Header -->
+      <div class="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between z-10">
+        <h3 id="modal-title" class="font-display font-extrabold text-lg">New Entry</h3>
+        <button onclick="closeEntryModal()" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="entry-form" onsubmit="saveEntry(event)" class="p-6 space-y-4">
+        <input type="hidden" id="entry-id">
+
+        <!-- 4 Entry Type Selector Pills -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="selectEntryType('income')" data-type-btn="income" class="type-btn py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+            <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+            <span>Aaya (Income)</span>
+          </button>
+          <button type="button" onclick="selectEntryType('expense')" data-type-btn="expense" class="type-btn py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+            <span>Gaya (Expense)</span>
+          </button>
+          <button type="button" onclick="selectEntryType('receive')" data-type-btn="receive" class="type-btn py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+            <i data-lucide="hand-coins" class="w-4 h-4"></i>
+            <span>Lena Hai (Udhaar)</span>
+          </button>
+          <button type="button" onclick="selectEntryType('pay')" data-type-btn="pay" class="type-btn py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+            <span>Dena Hai (Bill/Due)</span>
+          </button>
+        </div>
+        <input type="hidden" id="entry-type" value="expense">
+
+        <!-- Big Clean Amount Input -->
+        <div class="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Amount (<span class="currency-symbol-text">Rs.</span>)</label>
+          <div class="flex items-center gap-2">
+            <span class="font-display text-2xl font-extrabold text-slate-400 currency-symbol-text">Rs.</span>
+            <input type="number" id="entry-amount" required min="1" step="any" placeholder="0" class="w-full bg-transparent font-display text-3xl font-extrabold text-slate-900 dark:text-white focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Person / Party Name (Highlighted for Udhaar, optional for regular expense) -->
+        <div id="person-field-wrapper">
+          <label id="person-label" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Person / Party Name</label>
+          <input type="text" id="entry-person" list="contacts-datalist" placeholder="e.g., Sameer, K-Electric, Office..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 text-sm focus:outline-none">
+          <datalist id="contacts-datalist"></datalist>
+        </div>
+
+        <!-- Category & Payment Method Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Category</label>
+            <select id="entry-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              <!-- Populated dynamically based on type -->
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Account / Method</label>
+            <select id="entry-method" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              <option value="Cash">Cash (Haath Mein)</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Easypaisa / NayaPay">Easypaisa / NayaPay / SadaPay</option>
+              <option value="Card">Debit / Credit Card</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Date & Due Date Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Date</label>
+            <input type="date" id="entry-date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+
+          <div id="due-date-wrapper" class="hidden">
+            <label class="block text-xs font-bold text-amber-600 dark:text-amber-400 mb-1.5">Expected / Due Date</label>
+            <input type="date" id="entry-due-date" class="w-full px-3.5 py-2.5 rounded-xl bg-amber-50/70 dark:bg-slate-800 border border-amber-200 dark:border-amber-500/30 text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Notes / Reason -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Note / Reason</label>
+          <input type="text" id="entry-note" placeholder="What is this for? (e.g., Dinner, Freelance milestone, Bike fuel)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
+
+        <!-- Optional Cashflow Toggle for Udhaar -->
+        <div id="affect-cash-wrapper" class="hidden p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" id="entry-affect-cash" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500">
+            <span class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <strong id="affect-cash-title">Also deduct from Cash Balance now</strong><br>
+              <span class="text-[11px] text-slate-400" id="affect-cash-desc">Check this if you physically gave cash out of your pocket right now.</span>
+            </span>
+          </label>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="pt-2 flex items-center gap-3">
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-indigo-600/25 transition-all cursor-pointer">
+            Save Entry
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: SETTLE / PARTIAL PAYMENT MODAL                   -->
+  <!-- ========================================================= -->
+  <div id="settle-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-extrabold text-lg">Record Settlement</h3>
+          <p id="settle-subtitle" class="text-xs text-slate-500 mt-0.5">Settle full or partial amount</p>
+        </div>
+        <button onclick="closeSettleModal()" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="confirmSettlement(event)" class="space-y-4">
+        <input type="hidden" id="settle-entry-id">
+        
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
+          <div class="flex justify-between text-xs text-slate-500 mb-1">
+            <span>Remaining Pending:</span>
+            <span id="settle-remaining-display" class="font-bold text-slate-800 dark:text-slate-200">Rs. 0</span>
+          </div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mt-2 mb-1">Amount Paid / Received Now</label>
+          <input type="number" id="settle-amount" required min="1" step="any" class="w-full bg-transparent font-display text-2xl font-extrabold text-slate-900 dark:text-white focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Account / Method</label>
+          <select id="settle-method" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium">
+            <option value="Cash">Cash</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Easypaisa / NayaPay">Easypaisa / NayaPay</option>
+            <option value="Card">Card</option>
+          </select>
+        </div>
+
+        <label class="flex items-center gap-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
+          <input type="checkbox" id="settle-log-cashflow" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+          <span>Automatically add to Cashflow (Income/Expense)</span>
+        </label>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 cursor-pointer">
+          Confirm & Update Balance
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+  <!-- ========================================================= -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. STATE & CONSTANTS
+    // ---------------------------------------------------------
+    const STORAGE_KEY = 'hisabkitab_transactions_v1';
+    const SETTINGS_KEY = 'hisabkitab_settings_v1';
+
+    const CATEGORIES = {
+      income: ['Salary', 'Freelance / Business', 'Bonus / Commission', 'Profit / Return', 'Gift / Eidi', 'Refund', 'Other Income'],
+      expense: ['Food & Dining', 'Groceries & Rashan', 'Fuel & Transport', 'Utility Bills (Bijli/Gas/Net)', 'Rent & Home', 'Shopping & Clothing', 'Health & Pharmacy', 'Family & Parents', 'Mobile & Subscriptions', 'Entertainment', 'Other Expense'],
+      receive: ['Personal Udhaar', 'Business / Client Due', 'Split Bill / Hangout', 'Salary / Freelance Pending', 'Security Deposit', 'Other Receivable'],
+      pay: ['Personal Udhaar', 'Utility / Internet Bill', 'Credit Card / Installment', 'Rent / Committee (BC)', 'Vendor / Shop Khata', 'Other Payable']
+    };
+
+    let transactions = [];
+    let settings = {
+      currency: 'Rs.',
+      darkMode: false
+    };
+    let currentView = 'dashboard';
+    let currentLedgerTab = 'all';
+    let cashflowChartInstance = null;
+    let categoryChartInstance = null;
+
+    // ---------------------------------------------------------
+    // 2. INITIALIZATION & DEMO DATA
+    // ---------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      loadSettings();
+      loadData();
+      populateCategoryFilterDropdown();
+      renderAll();
+      lucide.createIcons();
+    });
+
+    function loadSettings() {
+      try {
+        const saved = localStorage.getItem(SETTINGS_KEY);
+        if (saved) settings = { ...settings, ...JSON.parse(saved) };
+      } catch (e) { console.error(e); }
+
+      // Apply Theme
+      if (settings.darkMode) {
+        document.documentElement.classList.add('dark');
+        document.getElementById('theme-label').textContent = 'Light Mode';
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.getElementById('theme-label').textContent = 'Dark Mode';
+      }
+
+      // Apply Currency selects
+      document.getElementById('desktop-currency-select').value = settings.currency;
+      document.getElementById('mobile-currency-select').value = settings.currency;
+      updateCurrencySymbols();
+    }
+
+    function saveSettings() {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    }
+
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          transactions = JSON.parse(saved);
+        } else {
+          loadDemoData(false);
+        }
+      } catch (e) {
+        console.error(e);
+        transactions = [];
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+    }
+
+    function loadDemoData(notify = true) {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const prevMm = String(today.getMonth() === 0 ? 12 : today.getMonth()).padStart(2, '0');
+      const prevYyyy = today.getMonth() === 0 ? yyyy - 1 : yyyy;
+
+      const formatD = (y, m, d) => `${y}-${m}-${String(d).padStart(2, '0')}`;
+
+      transactions = [
+        {
+          id: 'tx_1',
+          type: 'income',
+          amount: 145000,
+          person: 'TechCorp Pvt Ltd',
+          category: 'Salary',
+          method: 'Bank Transfer',
+          date: formatD(yyyy, mm, 1),
+          note: 'Monthly Salary Credited',
+          status: 'settled',
+          paidAmount: 145000
+        },
+        {
+          id: 'tx_2',
+          type: 'income',
+          amount: 35000,
+          person: 'Upwork Client',
+          category: 'Freelance / Business',
+          method: 'Easypaisa / NayaPay',
+          date: formatD(yyyy, mm, 4),
+          note: 'UI Design Sprint Milestone',
+          status: 'settled',
+          paidAmount: 35000
+        },
+        {
+          id: 'tx_3',
+          type: 'expense',
+          amount: 18500,
+          person: 'Imtiaz Super Market',
+          category: 'Groceries & Rashan',
+          method: 'Card',
+          date: formatD(yyyy, mm, 2),
+          note: 'Monthly kitchen groceries & supplies',
+          status: 'settled',
+          paidAmount: 18500
+        },
+        {
+          id: 'tx_4',
+          type: 'expense',
+          amount: 6500,
+          person: 'PSO Pump',
+          category: 'Fuel & Transport',
+          method: 'Cash',
+          date: formatD(yyyy, mm, 3),
+          note: 'Bike & car petrol',
+          status: 'settled',
+          paidAmount: 6500
+        },
+        {
+          id: 'tx_5',
+          type: 'expense',
+          amount: 4200,
+          person: 'Salt n Pepper',
+          category: 'Food & Dining',
+          method: 'Easypaisa / NayaPay',
+          date: formatD(yyyy, mm, 5),
+          note: 'Weekend dinner with friends',
+          status: 'settled',
+          paidAmount: 4200
+        },
+        {
+          id: 'tx_6',
+          type: 'receive',
+          amount: 15000,
+          person: 'Sameer Ahmed',
+          category: 'Personal Udhaar',
+          method: 'Bank Transfer',
+          date: formatD(yyyy, mm, 2),
+          dueDate: formatD(yyyy, mm, 15),
+          note: 'Emergency bike repair udhaar',
+          status: 'pending',
+          paidAmount: 0
+        },
+        {
+          id: 'tx_7',
+          type: 'receive',
+          amount: 8500,
+          person: 'Bilal Tariq',
+          category: 'Split Bill / Hangout',
+          method: 'Easypaisa / NayaPay',
+          date: formatD(prevYyyy, prevMm, 24),
+          dueDate: formatD(yyyy, mm, 3), // Overdue example
+          note: 'Concert tickets & dinner split (Rs. 3,500 received)',
+          status: 'partial',
+          paidAmount: 3500
+        },
+        {
+          id: 'tx_8',
+          type: 'pay',
+          amount: 12400,
+          person: 'K-Electric',
+          category: 'Utility / Internet Bill',
+          method: 'Bank Transfer',
+          date: formatD(yyyy, mm, 1),
+          dueDate: formatD(yyyy, mm, 12),
+          note: 'Monthly electricity bill',
+          status: 'pending',
+          paidAmount: 0
+        },
+        {
+          id: 'tx_9',
+          type: 'pay',
+          amount: 20000,
+          person: 'Ammi (Monthly Committee)',
+          category: 'Rent / Committee (BC)',
+          method: 'Cash',
+          date: formatD(yyyy, mm, 1),
+          dueDate: formatD(yyyy, mm, 10),
+          note: 'Monthly BC installment',
+          status: 'pending',
+          paidAmount: 0
+        },
+        {
+          id: 'tx_10',
+          type: 'income',
+          amount: 140000,
+          person: 'TechCorp Pvt Ltd',
+          category: 'Salary',
+          method: 'Bank Transfer',
+          date: formatD(prevYyyy, prevMm, 1),
+          note: 'Last month salary',
+          status: 'settled',
+          paidAmount: 140000
+        },
+        {
+          id: 'tx_11',
+          type: 'expense',
+          amount: 48000,
+          person: 'Various',
+          category: 'Rent & Home',
+          method: 'Bank Transfer',
+          date: formatD(prevYyyy, prevMm, 10),
+          note: 'Last month household & bills',
+          status: 'settled',
+          paidAmount: 48000
+        }
+      ];
+
+      saveData();
+      renderAll();
+      if (notify) showToast('Sample Pakistani budget & udhaar data loaded!', 'success');
+    }
+
+    // ---------------------------------------------------------
+    // 3. FORMATTING & HELPERS
+    // ---------------------------------------------------------
+    function formatMoney(num) {
+      const val = Number(num) || 0;
+      return `${settings.currency} ${val.toLocaleString('en-PK', { maximumFractionDigits: 0 })}`;
+    }
+
+    function updateCurrencySymbols() {
+      document.querySelectorAll('.currency-symbol-text').forEach(el => {
+        el.textContent = settings.currency;
+      });
+    }
+
+    function changeCurrency(newCurrency) {
+      settings.currency = newCurrency;
+      document.getElementById('desktop-currency-select').value = newCurrency;
+      document.getElementById('mobile-currency-select').value = newCurrency;
+      saveSettings();
+      updateCurrencySymbols();
+      renderAll();
+    }
+
+    function toggleDarkMode() {
+      settings.darkMode = !settings.darkMode;
+      if (settings.darkMode) {
+        document.documentElement.classList.add('dark');
+        document.getElementById('theme-label').textContent = 'Light Mode';
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.getElementById('theme-label').textContent = 'Dark Mode';
+      }
+      saveSettings();
+      renderCharts(); // Refresh chart grid/label colors
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 dark:bg-indigo-600 text-white'
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center justify-between gap-2 pointer-events-auto transition-all duration-300 transform translate-y-0`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function getFilteredByPeriod(list) {
+      const period = document.getElementById('period-filter').value;
+      if (period === 'all_time') return list;
+
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth();
+
+      return list.filter(tx => {
+        const d = new Date(tx.date);
+        if (period === 'current_month') {
+          return d.getFullYear() === curYear && d.getMonth() === curMonth;
+        }
+        if (period === 'last_month') {
+          const lastM = curMonth === 0 ? 11 : curMonth - 1;
+          const lastY = curMonth === 0 ? curYear - 1 : curYear;
+          return d.getFullYear() === lastY && d.getMonth() === lastM;
+        }
+        return true;
+      });
+    }
+
+    function getRemainingAmount(tx) {
+      return Math.max(0, Number(tx.amount) - (Number(tx.paidAmount) || 0));
+    }
+
+    function isOverdue(tx) {
+      if (!tx.dueDate || tx.status === 'settled') return false;
+      const todayStr = new Date().toISOString().split('T')[0];
+      return tx.dueDate < todayStr;
+    }
+
+    // ---------------------------------------------------------
+    // 4. NAVIGATION & VIEW SWITCHING
+    // ---------------------------------------------------------
+    function switchView(viewName, subTab = null) {
+      currentView = viewName;
+      ['dashboard', 'ledger', 'history', 'backup'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== viewName);
+      });
+
+      // Update Desktop Sidebar Active State
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const isActive = btn.dataset.nav === viewName;
+        btn.className = isActive
+          ? 'nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'
+          : 'nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all';
+      });
+
+      // Update Mobile Bottom Nav Active State
+      document.querySelectorAll('.nav-item-mobile').forEach(btn => {
+        const isActive = btn.dataset.nav === viewName;
+        btn.classList.toggle('text-indigo-600', isActive);
+        btn.classList.toggle('dark:text-indigo-400', isActive);
+        btn.classList.toggle('text-slate-500', !isActive);
+        btn.classList.toggle('dark:text-slate-400', !isActive);
+      });
+
+      // Update Header Titles
+      const titles = {
+        dashboard: ['Financial Overview', 'Track every rupee coming in, going out & pending hisab.'],
+        ledger: ['Udhaar & Pending Hisab', 'Manage money to receive (Lena Hai) and bills/dues to pay (Dena Hai).'],
+        history: ['Transaction History', 'Search, filter, edit, or audit all your recorded entries.'],
+        backup: ['Sync & Settings', 'Transfer your records between phone and laptop easily.']
+      };
+      document.getElementById('page-title').textContent = titles[viewName][0];
+      document.getElementById('page-subtitle').textContent = titles[viewName][1];
+
+      if (viewName === 'ledger' && subTab) {
+        setLedgerTab(subTab);
+      }
+
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ---------------------------------------------------------
+    // 5. MAIN RENDER ORCHESTRATOR
+    // ---------------------------------------------------------
+    function renderAll() {
+      updateContactsDatalist();
+      renderKPIs();
+      renderDashboardLists();
+      renderCharts();
+      renderLedgerView();
+      renderHistoryView();
+      lucide.createIcons();
+    }
+
+    function updateContactsDatalist() {
+      const datalist = document.getElementById('contacts-datalist');
+      const uniquePeople = [...new Set(transactions.map(t => t.person).filter(Boolean))];
+      datalist.innerHTML = uniquePeople.map(p => `<option value="${p}">`).join('');
+    }
+
+    function renderKPIs() {
+      const periodTxs = getFilteredByPeriod(transactions);
+
+      // Cashflow (Income vs Expense in selected period)
+      const totalIn = periodTxs
+        .filter(t => t.type === 'income')
+        .reduce((sum, t) => sum + Number(t.amount), 0);
+
+      const totalOut = periodTxs
+        .filter(t => t.type === 'expense')
+        .reduce((sum, t) => sum + Number(t.amount), 0);
+
+      const netBalance = totalIn - totalOut;
+
+      // Pending Receivables & Payables (Always global across all active pending items!)
+      const activeReceivables = transactions.filter(t => t.type === 'receive' && t.status !== 'settled');
+      const activePayables = transactions.filter(t => t.type === 'pay' && t.status !== 'settled');
+
+      const totalReceivable = activeReceivables.reduce((sum, t) => sum + getRemainingAmount(t), 0);
+      const totalPayable = activePayables.reduce((sum, t) => sum + getRemainingAmount(t), 0);
+
+      const projectedWorth = netBalance + totalReceivable - totalPayable;
+
+      document.getElementById('kpi-net-balance').textContent = formatMoney(netBalance);
+      document.getElementById('kpi-projected-worth').textContent = formatMoney(projectedWorth);
+      document.getElementById('kpi-total-in').textContent = formatMoney(totalIn);
+      document.getElementById('kpi-total-out').textContent = formatMoney(totalOut);
+      document.getElementById('kpi-receivable').textContent = formatMoney(totalReceivable);
+      document.getElementById('kpi-payable').textContent = formatMoney(totalPayable);
+
+      const uniqueDebtors = new Set(activeReceivables.map(t => t.person)).size;
+      document.getElementById('kpi-receivable-meta').textContent = `${uniqueDebtors} ${uniqueDebtors === 1 ? 'person owes' : 'people owe'} you`;
+      document.getElementById('kpi-payable-meta').textContent = `${activePayables.length} pending ${activePayables.length === 1 ? 'due' : 'dues'}`;
+
+      // Badges
+      const totalPendingCount = activeReceivables.length + activePayables.length;
+      document.getElementById('sidebar-pending-badge').textContent = totalPendingCount;
+      const mobileDot = document.getElementById('mobile-pending-dot');
+      if (mobileDot) mobileDot.classList.toggle('hidden', totalPendingCount === 0);
+    }
+
+    function renderDashboardLists() {
+      // 1. Pending Hisab Top 4
+      const pendingContainer = document.getElementById('dashboard-pending-list');
+      const pendingItems = transactions
+        .filter(t => (t.type === 'receive' || t.type === 'pay') && t.status !== 'settled')
+        .sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'))
+        .slice(0, 4);
+
+      if (pendingItems.length === 0) {
+        pendingContainer.innerHTML = `
+          <div class="py-8 text-center">
+            <p class="text-xs font-semibold text-slate-400">Zero pending udhaar or bills! Sab clear hai 🎉</p>
+          </div>`;
+      } else {
+        pendingContainer.innerHTML = pendingItems.map(tx => {
+          const isRec = tx.type === 'receive';
+          const rem = getRemainingAmount(tx);
+          const overdue = isOverdue(tx);
+          return `
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${isRec ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300'}">
+                    ${isRec ? 'Lena Hai' : 'Dena Hai'}
+                  </span>
+                  ${overdue ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 text-[10px] font-bold">Overdue</span>' : ''}
+                </div>
+                <p class="font-bold text-sm truncate mt-1">${tx.person || 'Unnamed'}</p>
+                <p class="text-[11px] text-slate-500 truncate">${tx.note || tx.category}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="font-display font-extrabold text-sm ${isRec ? 'text-amber-600 dark:text-amber-400' : 'text-sky-600 dark:text-sky-400'}">${formatMoney(rem)}</p>
+                <button onclick="openSettleModal('${tx.id}')" class="mt-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-[11px] font-bold hover:bg-indigo-50 dark:hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 cursor-pointer">
+                  Settle
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 2. Recent Transactions Top 6
+      const recentContainer = document.getElementById('dashboard-recent-list');
+      const recentItems = [...transactions]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, 6);
+
+      if (recentItems.length === 0) {
+        recentContainer.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">No entries yet. Tap "+ Add Entry" to start!</div>`;
+      } else {
+        recentContainer.innerHTML = recentItems.map(tx => buildTransactionRowHTML(tx, false)).join('');
+      }
+    }
+
+    function buildTransactionRowHTML(tx, showActions = true) {
+      const badgeMap = {
+        income: { label: 'Aaya', bg: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: 'arrow-down-left', amtColor: 'text-emerald-600 dark:text-emerald-400', sign: '+' },
+        expense: { label: 'Gaya', bg: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', icon: 'arrow-up-right', amtColor: 'text-rose-600 dark:text-rose-400', sign: '-' },
+        receive: { label: 'Lena Hai', bg: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', icon: 'hand-coins', amtColor: 'text-amber-600 dark:text-amber-400', sign: '' },
+        pay: { label: 'Dena Hai', bg: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', icon: 'clock', amtColor: 'text-sky-600 dark:text-sky-400', sign: '' }
+      };
+      const meta = badgeMap[tx.type];
+
+      return `
+        <div class="p-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl ${meta.bg} flex items-center justify-center shrink-0">
+              <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <p class="font-bold text-sm truncate">${tx.person || tx.category}</p>
+                <span class="hidden sm:inline-block px-2 py-0.5 rounded-md text-[10px] font-bold ${meta.bg}">${meta.label}</span>
+                ${tx.status === 'settled' && (tx.type === 'receive' || tx.type === 'pay') ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">Settled</span>' : ''}
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                ${tx.category} • ${tx.method} ${tx.note ? `• "${tx.note}"` : ''}
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="text-right">
+              <p class="font-display font-extrabold text-sm ${meta.amtColor}">${meta.sign}${formatMoney(tx.amount)}</p>
+              <p class="text-[11px] text-slate-400">${tx.date}</p>
+            </div>
+            ${showActions ? `
+              <div class="flex items-center gap-1">
+                <button onclick="openEditModal('${tx.id}')" title="Edit" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deleteEntry('${tx.id}')" title="Delete" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 6. CHARTS (CHART.JS)
+    // ---------------------------------------------------------
+    function renderCharts() {
+      const isDark = settings.darkMode;
+      const textColor = isDark ? '#94a3b8' : '#64748b';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(148, 163, 184, 0.15)';
+
+      // A. Cashflow 6-Month Bar Chart
+      const months = [];
+      const incomeSeries = [];
+      const expenseSeries = [];
+      const now = new Date();
+
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const label = d.toLocaleString('en-US', { month: 'short' });
+        months.push(label);
+
+        const mTxs = transactions.filter(t => {
+          const td = new Date(t.date);
+          return td.getFullYear() === d.getFullYear() && td.getMonth() === d.getMonth();
+        });
+
+        incomeSeries.push(mTxs.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0));
+        expenseSeries.push(mTxs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0));
+      }
+
+      const ctxBar = document.getElementById('cashflowChart').getContext('2d');
+      if (cashflowChartInstance) cashflowChartInstance.destroy();
+      cashflowChartInstance = new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+          labels: months,
+          datasets: [
+            {
+              label: 'Aaya (Income)',
+              data: incomeSeries,
+              backgroundColor: '#10b981',
+              borderRadius: 8,
+              barPercentage: 0.6
+            },
+            {
+              label: 'Gaya (Expense)',
+              data: expenseSeries,
+              backgroundColor: '#f43f5e',
+              borderRadius: 8,
+              barPercentage: 0.6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: { color: textColor, usePointStyle: true, boxWidth: 8, font: { size: 11, weight: '600' } }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+            y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } }
+          }
+        }
+      });
+
+      // B. Expense Category Doughnut Chart
+      const periodTxs = getFilteredByPeriod(transactions).filter(t => t.type === 'expense');
+      const catMap = {};
+      periodTxs.forEach(t => {
+        catMap[t.category] = (catMap[t.category] || 0) + Number(t.amount);
+      });
+
+      const catLabels = Object.keys(catMap);
+      const catValues = Object.values(catMap);
+      const emptyEl = document.getElementById('category-chart-empty');
+      const canvasEl = document.getElementById('categoryChart');
+
+      if (catLabels.length === 0) {
+        canvasEl.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+      } else {
+        canvasEl.classList.remove('hidden');
+        emptyEl.classList.add('hidden');
+
+        const ctxPie = canvasEl.getContext('2d');
+        if (categoryChartInstance) categoryChartInstance.destroy();
+        categoryChartInstance = new Chart(ctxPie, {
+          type: 'doughnut',
+          data: {
+            labels: catLabels,
+            datasets: [{
+              data: catValues,
+              backgroundColor: ['#6366f1', '#f43f5e', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6', '#ec4899'],
+              borderWidth: 0,
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: {
+              legend: {
+                position: 'right',
+                labels: { color: textColor, usePointStyle: true, boxWidth: 8, font: { size: 11 } }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 7. UDHAAR / PENDING LEDGER VIEW
+    // ---------------------------------------------------------
+    function setLedgerTab(tab) {
+      currentLedgerTab = tab;
+      ['all', 'receive', 'pay'].forEach(t => {
+        const btn = document.getElementById(`tab-ledger-${t}`);
+        if (t === tab) {
+          btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white cursor-pointer';
+        } else {
+          btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 cursor-pointer';
+        }
+      });
+      renderLedgerView();
+    }
+
+    function renderLedgerView() {
+      const showSettled = document.getElementById('show-settled-toggle').checked;
+      const allLedger = transactions.filter(t => t.type === 'receive' || t.type === 'pay');
+
+      const activeRec = allLedger.filter(t => t.type === 'receive' && t.status !== 'settled');
+      const activePay = allLedger.filter(t => t.type === 'pay' && t.status !== 'settled');
+
+      document.getElementById('ledger-total-receive').textContent = formatMoney(activeRec.reduce((s, t) => s + getRemainingAmount(t), 0));
+      document.getElementById('ledger-overdue-receive').textContent = `${activeRec.filter(isOverdue).length} overdue • ${activeRec.length} active`;
+
+      document.getElementById('ledger-total-pay').textContent = formatMoney(activePay.reduce((s, t) => s + getRemainingAmount(t), 0));
+      document.getElementById('ledger-overdue-pay').textContent = `${activePay.filter(isOverdue).length} overdue • ${activePay.length} active`;
+
+      // Filter list
+      let filtered = allLedger.filter(t => {
+        if (!showSettled && t.status === 'settled') return false;
+        if (currentLedgerTab === 'receive' && t.type !== 'receive') return false;
+        if (currentLedgerTab === 'pay' && t.type !== 'pay') return false;
+        return true;
+      });
+
+      // Person-wise aggregation (Active pending only)
+      const personMap = {};
+      allLedger.filter(t => t.status !== 'settled').forEach(t => {
+        const name = (t.person || 'Unknown').trim();
+        if (!personMap[name]) personMap[name] = { receive: 0, pay: 0 };
+        if (t.type === 'receive') personMap[name].receive += getRemainingAmount(t);
+        if (t.type === 'pay') personMap[name].pay += getRemainingAmount(t);
+      });
+
+      const personGrid = document.getElementById('person-summary-grid');
+      const personNames = Object.keys(personMap);
+      if (personNames.length === 0) {
+        personGrid.innerHTML = `<div class="col-span-full p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-400 text-center">No active pending balances with any contact.</div>`;
+      } else {
+        personGrid.innerHTML = personNames.map(name => {
+          const net = personMap[name].receive - personMap[name].pay;
+          const isPositive = net >= 0;
+          return `
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-display font-bold text-sm flex items-center justify-center shrink-0">
+                  ${name.charAt(0).toUpperCase()}
+                </div>
+                <div class="min-w-0">
+                  <p class="font-bold text-sm truncate">${name}</p>
+                  <p class="text-[11px] text-slate-400">${isPositive ? 'Owes you net' : 'You owe net'}</p>
+                </div>
+              </div>
+              <span class="font-display font-extrabold text-sm ${isPositive ? 'text-amber-600 dark:text-amber-400' : 'text-sky-600 dark:text-sky-400'}">
+                ${formatMoney(Math.abs(net))}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Detailed Ledger Cards
+      const listEl = document.getElementById('ledger-items-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-center text-xs text-slate-400">No entries match this filter.</div>`;
+      } else {
+        listEl.innerHTML = filtered.map(tx => {
+          const isRec = tx.type === 'receive';
+          const rem = getRemainingAmount(tx);
+          const pct = Math.min(100, Math.round(((Number(tx.paidAmount) || 0) / Number(tx.amount)) * 100));
+          const overdue = isOverdue(tx);
+
+          return `
+            <div class="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1.5 min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold uppercase ${isRec ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300'}">
+                    ${isRec ? 'Lena Hai (Receivable)' : 'Dena Hai (Payable)'}
+                  </span>
+                  ${tx.status === 'settled' ? '<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">Settled ✓</span>' : ''}
+                  ${tx.status === 'partial' ? '<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Partially Paid</span>' : ''}
+                  ${overdue ? '<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">Overdue!</span>' : ''}
+                </div>
+
+                <h4 class="font-display font-bold text-base">${tx.person || 'Unnamed Contact'}</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400">${tx.note || tx.category} • Added ${tx.date} ${tx.dueDate ? `• Due: <strong>${tx.dueDate}</strong>` : ''}</p>
+
+                <!-- Progress bar if partial -->
+                ${tx.status !== 'settled' && (tx.paidAmount > 0) ? `
+                  <div class="pt-1 max-w-xs">
+                    <div class="flex justify-between text-[10px] font-semibold text-slate-400 mb-1">
+                      <span>Paid: ${formatMoney(tx.paidAmount)}</span>
+                      <span>Total: ${formatMoney(tx.amount)}</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div class="h-full bg-indigo-600 rounded-full" style="width: ${pct}%"></div>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800 shrink-0">
+                <div class="text-left sm:text-right">
+                  <span class="text-[11px] text-slate-400 block">${tx.status === 'settled' ? 'Total Settled' : 'Remaining'}</span>
+                  <span class="font-display text-lg font-extrabold ${isRec ? 'text-amber-600 dark:text-amber-400' : 'text-sky-600 dark:text-sky-400'}">
+                    ${formatMoney(tx.status === 'settled' ? tx.amount : rem)}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  ${tx.status !== 'settled' ? `
+                    <button onclick="openSettleModal('${tx.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm cursor-pointer">
+                      Mark Settled / Partial
+                    </button>
+                  ` : ''}
+                  <button onclick="openEditModal('${tx.id}')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 cursor-pointer">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="deleteEntry('${tx.id}')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-rose-600 cursor-pointer">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      lucide.createIcons();
+    }
+
+    // ---------------------------------------------------------
+    // 8. HISTORY & SEARCH VIEW
+    // ---------------------------------------------------------
+    function populateCategoryFilterDropdown() {
+      const allCats = [...new Set(Object.values(CATEGORIES).flat())];
+      const select = document.getElementById('filter-category');
+      select.innerHTML = `<option value="all">All Categories</option>` +
+        allCats.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function renderHistoryView() {
+      const search = document.getElementById('filter-search').value.toLowerCase().trim();
+      const typeF = document.getElementById('filter-type').value;
+      const catF = document.getElementById('filter-category').value;
+      const methodF = document.getElementById('filter-method').value;
+
+      let list = getFilteredByPeriod(transactions).filter(tx => {
+        if (typeF !== 'all' && tx.type !== typeF) return false;
+        if (catF !== 'all' && tx.category !== catF) return false;
+        if (methodF !== 'all' && tx.method !== methodF) return false;
+        if (search) {
+          const hay = `${tx.person || ''} ${tx.note || ''} ${tx.category || ''}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      const sumIn = list.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+      const sumOut = list.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+
+      document.getElementById('history-count-label').textContent = `Showing ${list.length} ${list.length === 1 ? 'entry' : 'entries'}`;
+      document.getElementById('history-sum-in').textContent = formatMoney(sumIn);
+      document.getElementById('history-sum-out').textContent = formatMoney(sumOut);
+
+      const container = document.getElementById('history-list');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="p-10 text-center text-xs text-slate-400">No transactions found matching your filters.</div>`;
+      } else {
+        container.innerHTML = list.map(tx => buildTransactionRowHTML(tx, true)).join('');
+      }
+      lucide.createIcons();
+    }
+
+    // ---------------------------------------------------------
+    // 9. ADD / EDIT / DELETE ENTRY MODAL LOGIC
+    // ---------------------------------------------------------
+    function openEntryModal(defaultType = 'expense') {
+      document.getElementById('entry-form').reset();
+      document.getElementById('entry-id').value = '';
+      document.getElementById('modal-title').textContent = 'Add New Entry';
+      document.getElementById('entry-date').value = new Date().toISOString().split('T')[0];
+      selectEntryType(defaultType);
+
+      const modal = document.getElementById('entry-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('entry-amount').focus(), 100);
+    }
+
+    function openEditModal(id) {
+      const tx = transactions.find(t => t.id === id);
+      if (!tx) return;
+
+      document.getElementById('entry-id').value = tx.id;
+      document.getElementById('modal-title').textContent = 'Edit Entry';
+      selectEntryType(tx.type);
+
+      document.getElementById('entry-amount').value = tx.amount;
+      document.getElementById('entry-person').value = tx.person || '';
+      document.getElementById('entry-category').value = tx.category;
+      document.getElementById('entry-method').value = tx.method;
+      document.getElementById('entry-date').value = tx.date;
+      document.getElementById('entry-due-date').value = tx.dueDate || '';
+      document.getElementById('entry-note').value = tx.note || '';
+      document.getElementById('affect-cash-wrapper').classList.add('hidden');
+
+      const modal = document.getElementById('entry-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEntryModal() {
+      const modal = document.getElementById('entry-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function selectEntryType(type) {
+      document.getElementById('entry-type').value = type;
+
+      const styles = {
+        income: 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+        expense: 'border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+        receive: 'border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+        pay: 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300'
+      };
+
+      document.querySelectorAll('.type-btn').forEach(btn => {
+        const btnType = btn.dataset.typeBtn;
+        if (btnType === type) {
+          btn.className = `type-btn py-2.5 px-3 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${styles[type]}`;
+        } else {
+          btn.className = 'type-btn py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer';
+        }
+      });
+
+      // Populate Categories for this type
+      const catSelect = document.getElementById('entry-category');
+      catSelect.innerHTML = CATEGORIES[type].map(c => `<option value="${c}">${c}</option>`).join('');
+
+      // Toggle Due Date & Person emphasis
+      const isLedger = type === 'receive' || type === 'pay';
+      document.getElementById('due-date-wrapper').classList.toggle('hidden', !isLedger);
+      document.getElementById('person-label').textContent = isLedger
+        ? (type === 'receive' ? 'Kis Se Lena Hai? (Person Name) *' : 'Kis Ko Dena Hai? (Person / Vendor) *')
+        : 'Person / Shop Name (Optional)';
+      document.getElementById('entry-person').required = isLedger;
+
+      // Affect Cash option only for new Udhaar entries
+      const isNew = !document.getElementById('entry-id').value;
+      const affectWrap = document.getElementById('affect-cash-wrapper');
+      if (isLedger && isNew) {
+        affectWrap.classList.remove('hidden');
+        document.getElementById('affect-cash-title').textContent = type === 'receive'
+          ? 'Also record as Expense (Cash given out now)'
+          : 'Also record as Income (Cash received as loan now)';
+        document.getElementById('affect-cash-desc').textContent = type === 'receive'
+          ? 'Check if you handed cash out of your current balance.'
+          : 'Check if someone gave you cash/loan that increased your balance.';
+      } else {
+        affectWrap.classList.add('hidden');
+      }
+    }
+
+    function saveEntry(e) {
+      e.preventDefault();
+      const id = document.getElementById('entry-id').value;
+      const type = document.getElementById('entry-type').value;
+      const amount = parseFloat(document.getElementById('entry-amount').value);
+      const person = document.getElementById('entry-person').value.trim();
+      const category = document.getElementById('entry-category').value;
+      const method = document.getElementById('entry-method').value;
+      const date = document.getElementById('entry-date').value;
+      const dueDate = document.getElementById('entry-due-date').value;
+      const note = document.getElementById('entry-note').value.trim();
+
+      if (!amount || amount <= 0) {
+        showToast('Please enter a valid amount.', 'error');
+        return;
+      }
+
+      if (id) {
+        // Update existing
+        const idx = transactions.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          transactions[idx] = {
+            ...transactions[idx],
+            type, amount, person, category, method, date, dueDate, note
+          };
+          showToast('Entry updated!', 'success');
+        }
+      } else {
+        // Create new
+        const newTx = {
+          id: 'tx_' + Date.now(),
+          type,
+          amount,
+          person,
+          category,
+          method,
+          date,
+          dueDate: (type === 'receive' || type === 'pay') ? dueDate : '',
+          note,
+          status: (type === 'receive' || type === 'pay') ? 'pending' : 'settled',
+          paidAmount: (type === 'receive' || type === 'pay') ? 0 : amount
+        };
+        transactions.unshift(newTx);
+
+        // If user checked "also affect cash balance now"
+        const affectCash = document.getElementById('entry-affect-cash').checked;
+        if ((type === 'receive' || type === 'pay') && affectCash) {
+          transactions.unshift({
+            id: 'tx_' + (Date.now() + 1),
+            type: type === 'receive' ? 'expense' : 'income',
+            amount,
+            person,
+            category: 'Personal Udhaar',
+            method,
+            date,
+            note: `${type === 'receive' ? 'Udhaar given to' : 'Udhaar taken from'} ${person}`,
+            status: 'settled',
+            paidAmount: amount
+          });
+        }
+
+        showToast('Saved successfully!', 'success');
+      }
+
+      saveData();
+      closeEntryModal();
+      renderAll();
+    }
+
+    function deleteEntry(id) {
+      transactions = transactions.filter(t => t.id !== id);
+      saveData();
+      renderAll();
+      showToast('Entry deleted.', 'info');
+    }
+
+    // ---------------------------------------------------------
+    // 10. SETTLEMENT / PARTIAL PAYMENT LOGIC
+    // ---------------------------------------------------------
+    function openSettleModal(id) {
+      const tx = transactions.find(t => t.id === id);
+      if (!tx) return;
+
+      const rem = getRemainingAmount(tx);
+      document.getElementById('settle-entry-id').value = tx.id;
+      document.getElementById('settle-subtitle').textContent = `${tx.type === 'receive' ? 'Receiving from' : 'Paying to'} ${tx.person}`;
+      document.getElementById('settle-remaining-display').textContent = formatMoney(rem);
+      document.getElementById('settle-amount').value = rem;
+      document.getElementById('settle-amount').max = rem;
+
+      const modal = document.getElementById('settle-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettleModal() {
+      const modal = document.getElementById('settle-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmSettlement(e) {
+      e.preventDefault();
+      const id = document.getElementById('settle-entry-id').value;
+      const payNow = parseFloat(document.getElementById('settle-amount').value);
+      const method = document.getElementById('settle-method').value;
+      const logCashflow = document.getElementById('settle-log-cashflow').checked;
+
+      const tx = transactions.find(t => t.id === id);
+      if (!tx || !payNow || payNow <= 0) return;
+
+      const newPaid = (Number(tx.paidAmount) || 0) + payNow;
+      tx.paidAmount = Math.min(Number(tx.amount), newPaid);
+      tx.status = tx.paidAmount >= Number(tx.amount) ? 'settled' : 'partial';
+
+      // Auto-create cashflow entry
+      if (logCashflow) {
+        const isRec = tx.type === 'receive';
+        transactions.unshift({
+          id: 'tx_' + Date.now(),
+          type: isRec ? 'income' : 'expense',
+          amount: payNow,
+          person: tx.person,
+          category: tx.category,
+          method,
+          date: new Date().toISOString().split('T')[0],
+          note: `${isRec ? 'Received udhaar from' : 'Paid due to'} ${tx.person}`,
+          status: 'settled',
+          paidAmount: payNow
+        });
+      }
+
+      saveData();
+      closeSettleModal();
+      renderAll();
+      showToast(tx.status === 'settled' ? 'Hisab completely settled! ✓' : 'Partial payment recorded!', 'success');
+    }
+
+    // ---------------------------------------------------------
+    // 11. EXPORT / IMPORT & RESET
+    // ---------------------------------------------------------
+    function exportJSON() {
+      const payload = {
+        app: 'HisabKitab',
+        exportedAt: new Date().toISOString(),
+        settings,
+        transactions
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `HisabKitab_Backup_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded!', 'success');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.transactions)) {
+            transactions = parsed.transactions;
+            if (parsed.settings) {
+              settings = { ...settings, ...parsed.settings };
+              saveSettings();
+              loadSettings();
+            }
+            saveData();
+            renderAll();
+            showToast(`Restored ${transactions.length} entries successfully!`, 'success');
+          } else {
+            showToast('Invalid backup file format.', 'error');
+          }
+        } catch (err) {
+          showToast('Could not read backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportCSV() {
+      const headers = ['Date', 'Type', 'Person', 'Category', 'Amount', 'Method', 'Status', 'PaidAmount', 'DueDate', 'Note'];
+      const rows = transactions.map(t => [
+        t.date,
+        t.type,
+        `"${(t.person || '').replace(/"/g, '""')}"`,
+        `"${(t.category || '').replace(/"/g, '""')}"`,
+        t.amount,
+        `"${t.method}"`,
+        t.status,
+        t.paidAmount || 0,
+        t.dueDate || '',
+        `"${(t.note || '').replace(/"/g, '""')}"`
+      ]);
+
+      const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `HisabKitab_Report_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Excel/CSV report exported!', 'success');
+    }
+
+    function askResetConfirmation() {
+      document.getElementById('reset-confirm-box').classList.remove('hidden');
+    }
+
+    function clearAllData() {
+      transactions = [];
+      saveData();
+      document.getElementById('reset-confirm-box').classList.add('hidden');
+      renderAll();
+      showToast('All data cleared. Ready for your fresh hisab!', 'info');
+    }
+  </script>
+</body>
+</html>
